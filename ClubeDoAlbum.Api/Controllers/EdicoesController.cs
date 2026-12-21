@@ -4,6 +4,7 @@ using ClubeDoAlbum.Api.Data;
 using ClubeDoAlbum.Api.DTOs;
 using ClubeDoAlbum.Api.Models.Entities;
 using ClubeDoAlbum.Api.Models.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -132,8 +133,19 @@ public class EdicoesController : ControllerBase
     /// Se AtivarImediatamente for true, encerra a semana anterior e inicia esta como ativa.
     /// </summary>
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<EdicaoResponseDto>> CreateEdicao([FromBody] CreateEdicaoDto request)
     {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+        if (!caller.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem criar uma semana temática." });
+        }
+
         if (string.IsNullOrWhiteSpace(request.Tema))
         {
             return BadRequest(new { message = "O tema da semana é obrigatório." });
@@ -187,8 +199,19 @@ public class EdicoesController : ControllerBase
     /// Encerra a semana temática atual, marcando a edição como Finalizada e todos os álbuns dela como JaOuvido.
     /// </summary>
     [HttpPost("{id:guid}/encerrar")]
+    [Authorize]
     public async Task<ActionResult<EdicaoResponseDto>> EncerrarEdicao(Guid id)
     {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+        if (!caller.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem encerrar uma semana temática." });
+        }
+
         var edicao = await _context.Edicoes
             .Include(e => e.Albuns)
                 .ThenInclude(a => a.IndicadoPorUser)
@@ -217,8 +240,19 @@ public class EdicoesController : ControllerBase
     /// Ativa uma edição existente como a semana em andamento.
     /// </summary>
     [HttpPost("{id:guid}/ativar")]
+    [Authorize]
     public async Task<ActionResult<EdicaoResponseDto>> AtivarEdicao(Guid id)
     {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+        if (!caller.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem ativar uma semana temática." });
+        }
+
         var edicao = await _context.Edicoes
             .Include(e => e.Albuns)
                 .ThenInclude(a => a.IndicadoPorUser)
@@ -265,18 +299,15 @@ public class EdicoesController : ControllerBase
     /// Apenas administradores do clube podem alterar a data da reunião.
     /// </summary>
     [HttpPatch("{id:guid}/data-reuniao")]
+    [Authorize]
     public async Task<ActionResult<EdicaoResponseDto>> AtualizarDataReuniao(Guid id, [FromBody] AtualizarDataReuniaoDto request)
     {
-        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (Guid.TryParse(claimUserId, out var userId))
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
         {
-            var user = await _context.Users.FindAsync(userId);
-            if (user == null || !user.IsAdmin)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem alterar a data da reunião." });
-            }
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
         }
-        else if (!User.IsInRole("Admin"))
+        if (!caller.IsAdmin)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem alterar a data da reunião." });
         }
@@ -304,18 +335,15 @@ public class EdicoesController : ControllerBase
     /// Se houver álbuns vinculados que pertencem unicamente a esta edição, eles e suas avaliações são removidos em cascata.
     /// </summary>
     [HttpDelete("{id:guid}")]
+    [Authorize]
     public async Task<IActionResult> DeleteEdicao(Guid id)
     {
-        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (Guid.TryParse(claimUserId, out var userId))
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
         {
-            var user = await _context.Users.FindAsync(userId);
-            if (user == null || !user.IsAdmin)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem excluir uma edição." });
-            }
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
         }
-        else if (!User.IsInRole("Admin"))
+        if (!caller.IsAdmin)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem excluir uma edição." });
         }
@@ -339,6 +367,16 @@ public class EdicoesController : ControllerBase
         await _context.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    private async Task<User?> GetAuthenticatedUserAsync()
+    {
+        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(claimUserId, out var userId))
+        {
+            return null;
+        }
+        return await _context.Users.FindAsync(userId);
     }
 
     private Guid? GetCurrentUserId()
@@ -376,7 +414,7 @@ public class EdicoesController : ControllerBase
                 {
                     Id = a.IndicadoPorUser.Id,
                     Nome = a.IndicadoPorUser.Nome,
-                    Email = a.IndicadoPorUser.Email,
+                    Email = string.Empty,
                     AvatarUrl = a.IndicadoPorUser.AvatarUrl,
                     IsAdmin = a.IndicadoPorUser.IsAdmin
                 } : null

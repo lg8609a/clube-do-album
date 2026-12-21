@@ -251,6 +251,21 @@ A construção do projeto seguiu uma abordagem evolutiva, dividida em fases estr
   - **`AddAlbumModal.tsx` & `CreateEdicaoModal.tsx`:** Atualização de avisos, travas de formulário e textos descritivos para refletir a nova regra de 1 disco.
   - **`EdicoesPage.tsx`:** Atualização da legenda informativa da semana para *"Regra: 1 por membro"*.
 
+### Fase 22: Blindagem de Segurança da API REST, Autenticação Estrita & Proteção contra IDOR
+- **Contexto & Diagnóstico:** Durante validação técnica feita pelos membros do clube, foi identificada uma vulnerabilidade crítica (IDOR / Personificação) em `POST /api/reviews` que permitia alterar avaliações de terceiros (e herdar privilégios de administrador em rodadas encerradas) apenas informando `userId` no body sem token JWT. Uma auditoria adicional também revelou endpoints de escrita/administração sem `[Authorize]`, fallback de chave JWT hardcoded em `Program.cs`/`TokenService.cs`, troca de senha sem validar `senhaAtual`, exposição de e-mails em endpoints públicos e CORS totalmente aberto.
+- **Implementação no Backend (.NET 10):**
+  - **`Program.cs` & `TokenService.cs`:** Remoção de chaves JWT hardcoded; inicialização agora exige `Jwt:Key` / `Jwt__Key` com no mínimo 32 caracteres. CORS agora suporta lista configurável via `Cors:AllowedOrigins` / `Cors__AllowedOrigins` (com alerta no startup quando não definida).
+  - **`ReviewDtos.cs` & `ReviewsController.cs`:** Remoção do campo `UserId` de `CreateReviewDto`, adição de `[Authorize]` em `POST /api/reviews`, remoção dos fallbacks inseguros (`request.UserId` e `else if (user.IsAdmin)`) e verificação de `IsAdmin` exclusivamente no usuário autenticado no banco.
+  - **`AlbumsController.cs`:** `[Authorize]` em `POST /api/albums` (identidade derivada do JWT; indicação em nome de terceiro e status inicial diferente de `EstaSemana` restritos a Admin), além de `[Authorize]` + checagem de `IsAdmin` no banco em `PATCH /api/albums/{id}/status` e `DELETE /api/albums/{id}`.
+  - **`EdicoesController.cs`:** `[Authorize]` + checagem de `IsAdmin` no banco em todos os endpoints de escrita (`POST /api/edicoes`, `/encerrar`, `/ativar`, `PATCH /data-reuniao` e `DELETE /api/edicoes/{id}`), removendo o fallback de role do token.
+  - **`AuthController.cs`:** Exigência obrigatória de `SenhaAtual` válida via BCrypt em `PUT /api/auth/password`. Adição de `MapToPublicUserDto` ocultando `Email` nos endpoints públicos (`GET /api/auth/users`, `GET /api/auth/users/{id}`), assim como nas projeções públicas de `UserDto` nos demais controllers.
+  - **`appsettings.Example.json`:** Inclusão do exemplo de configuração `Cors:AllowedOrigins`.
+- **Implementação no Frontend (React):**
+  - **`services/api.ts`:** Remoção de `userId` de `reviewsApi.createReview` e obrigatoriedade de `senhaAtual` em `authApi.updatePassword`.
+  - **`ProfilePage.tsx`:** Adição do campo `"Senha Atual"` no formulário de alteração de senha.
+  - **`AddAlbumModal.tsx`:** Mensagem amigável solicitando login para usuários não autenticados.
+  - **`HomePage.tsx` & `EdicoesPage.tsx`:** Exibição dos botões de gestão de edições (`Mudar / Nova Edição`, `Definir Tema`, `Nova Semana Temática`, `Encerrar Semana`) restrita a administradores.
+
 ---
 
 ## 3. Decisões de Arquitetura & Justificativas Técnicas
@@ -526,6 +541,6 @@ A API escuta por padrão em `http://localhost:5046/api`.
   Os arquivos estáticos otimizados serão gerados na pasta `dist/`.
 
 ### 7.3. Diretrizes de Deploy
-- **Backend (.NET API):** Pode ser hospedado gratuitamente ou a baixo custo em plataformas como **Render**, **Railway** ou **Fly.io** utilizando contêiner Docker. Basta configurar as variáveis de ambiente equivalentes ao `appsettings.json` (`ConnectionStrings__DefaultConnection`, `Spotify__ClientId`, `Spotify__ClientSecret`, `Jwt__Key`).
+- **Backend (.NET API):** Pode ser hospedado gratuitamente ou a baixo custo em plataformas como **Render**, **Railway** ou **Fly.io** utilizando contêiner Docker. Configure as variáveis de ambiente equivalentes ao `appsettings.json`: `ConnectionStrings__DefaultConnection`, `Spotify__ClientId`, `Spotify__ClientSecret`, `Jwt__Key` (obrigatória, mínimo 32 caracteres aleatórios) e, opcionalmente (recomendado em produção), `Cors__AllowedOrigins` (lista de origens permitidas separadas por vírgula, ex: `https://seu-app.vercel.app`).
 - **Frontend (SPA React):** Pode ser hospedado gratuitamente na **Vercel**, **Cloudflare Pages** ou **Netlify**, apontando a variável de ambiente `VITE_API_URL` para o endereço da API em produção.
 - **Banco de Dados:** O Supabase já está em nuvem com alta disponibilidade na AWS São Paulo (`sa-east-1`).

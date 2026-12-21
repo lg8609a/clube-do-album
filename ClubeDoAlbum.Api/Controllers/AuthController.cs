@@ -138,7 +138,7 @@ public class AuthController : ControllerBase
     {
         var users = await _context.Users
             .OrderBy(u => u.Nome)
-            .Select(u => MapToUserDto(u))
+            .Select(u => MapToPublicUserDto(u))
             .ToListAsync();
 
         return Ok(users);
@@ -156,7 +156,7 @@ public class AuthController : ControllerBase
             return NotFound(new { message = "Membro não encontrado." });
         }
 
-        return Ok(MapToUserDto(user));
+        return Ok(MapToPublicUserDto(user));
     }
 
     /// <summary>
@@ -208,12 +208,14 @@ public class AuthController : ControllerBase
             return NotFound(new { message = "Usuário não encontrado." });
         }
 
-        if (!string.IsNullOrEmpty(user.SenhaHash) && !string.IsNullOrEmpty(request.SenhaAtual))
+        if (string.IsNullOrWhiteSpace(request.SenhaAtual))
         {
-            if (!BCrypt.Net.BCrypt.Verify(request.SenhaAtual, user.SenhaHash))
-            {
-                return BadRequest(new { message = "Senha atual incorreta." });
-            }
+            return BadRequest(new { message = "Informe sua senha atual." });
+        }
+
+        if (!BCrypt.Net.BCrypt.Verify(request.SenhaAtual, user.SenhaHash))
+        {
+            return BadRequest(new { message = "Senha atual incorreta." });
         }
 
         if (string.IsNullOrWhiteSpace(request.NovaSenha) || request.NovaSenha.Length < 6)
@@ -232,6 +234,15 @@ public class AuthController : ControllerBase
         Id = user.Id,
         Nome = user.Nome,
         Email = user.Email,
+        AvatarUrl = user.AvatarUrl,
+        IsAdmin = user.IsAdmin
+    };
+
+    private static UserDto MapToPublicUserDto(User user) => new()
+    {
+        Id = user.Id,
+        Nome = user.Nome,
+        Email = string.Empty,
         AvatarUrl = user.AvatarUrl,
         IsAdmin = user.IsAdmin
     };

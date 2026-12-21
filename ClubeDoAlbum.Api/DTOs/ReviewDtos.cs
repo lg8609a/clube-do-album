@@ -5,11 +5,6 @@ public class CreateReviewDto
     public Guid AlbumId { get; set; }
     public decimal Nota { get; set; } // 0.0 a 10.0
     public string? Comentario { get; set; }
-
-    /// <summary>
-    /// Opcional se o usuário estiver autenticado via token JWT.
-    /// </summary>
-    public Guid? UserId { get; set; }
 }
 
 public class ReviewResponseDto

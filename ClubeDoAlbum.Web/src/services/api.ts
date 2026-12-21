@@ -57,7 +57,7 @@ export const authApi = {
     const res = await api.put<User>('/auth/profile', dados);
     return res.data;
   },
-  updatePassword: async (dados: { senhaAtual?: string; novaSenha: string }) => {
+  updatePassword: async (dados: { senhaAtual: string; novaSenha: string }) => {
     const res = await api.put<{ message: string }>('/auth/password', dados);
     return res.data;
   },
@@ -99,7 +99,7 @@ export const albumsApi = {
 
 // Reviews API
 export const reviewsApi = {
-  createReview: async (data: { albumId: string; nota: number; comentario?: string; userId?: string }) => {
+  createReview: async (data: { albumId: string; nota: number; comentario?: string }) => {
     const res = await api.post<Review>('/reviews', data);
     return res.data;
   },

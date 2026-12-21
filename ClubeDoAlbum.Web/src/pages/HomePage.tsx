@@ -199,13 +199,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                 )
               )}
 
-              <button
-                onClick={onOpenCreateEdicaoModal}
-                className="glass-button-secondary px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider text-zinc-200 transition flex items-center gap-2 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                {edicaoAtiva ? 'Mudar / Nova Edição' : 'Definir Tema'}
-              </button>
+              {user?.isAdmin && (
+                <button
+                  onClick={onOpenCreateEdicaoModal}
+                  className="glass-button-secondary px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider text-zinc-200 transition flex items-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  {edicaoAtiva ? 'Mudar / Nova Edição' : 'Definir Tema'}
+                </button>
+              )}
 
               <button
                 onClick={onOpenAddModal}

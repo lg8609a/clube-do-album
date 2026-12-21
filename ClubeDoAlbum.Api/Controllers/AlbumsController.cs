@@ -5,6 +5,7 @@ using ClubeDoAlbum.Api.Models.Entities;
 using ClubeDoAlbum.Api.Models.Enums;
 using ClubeDoAlbum.Api.Services.Spotify;
 using ClubeDoAlbum.Api.Services.MusicBrainz;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -107,7 +108,7 @@ public class AlbumsController : ControllerBase
                 {
                     Id = a.IndicadoPorUser.Id,
                     Nome = a.IndicadoPorUser.Nome,
-                    Email = a.IndicadoPorUser.Email,
+                    Email = string.Empty,
                     AvatarUrl = a.IndicadoPorUser.AvatarUrl,
                     IsAdmin = a.IndicadoPorUser.IsAdmin
                 } : null
@@ -156,7 +157,7 @@ public class AlbumsController : ControllerBase
             {
                 Id = album.IndicadoPorUser.Id,
                 Nome = album.IndicadoPorUser.Nome,
-                Email = album.IndicadoPorUser.Email,
+                Email = string.Empty,
                 AvatarUrl = album.IndicadoPorUser.AvatarUrl,
                 IsAdmin = album.IndicadoPorUser.IsAdmin
             } : null,
@@ -174,7 +175,7 @@ public class AlbumsController : ControllerBase
                     {
                         Id = av.User.Id,
                         Nome = av.User.Nome,
-                        Email = av.User.Email,
+                        Email = string.Empty,
                         AvatarUrl = av.User.AvatarUrl,
                         IsAdmin = av.User.IsAdmin
                     }
@@ -216,8 +217,15 @@ public class AlbumsController : ControllerBase
     /// Adiciona um novo álbum. Se informado o link ou nome no campo 'SpotifyInput', busca e preenche tudo automaticamente!
     /// </summary>
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<AlbumResponseDto>> CreateAlbum([FromBody] CreateAlbumDto request)
     {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+
         string titulo = request.Titulo?.Trim() ?? string.Empty;
         string artista = request.Artista?.Trim() ?? string.Empty;
         int ano = request.AnoLancamento ?? 0;
@@ -267,16 +275,20 @@ public class AlbumsController : ControllerBase
         }
 
 
-        // 2. Determina quem indicou o álbum (via token JWT ou ID informado no request)
-        Guid? indicadoPorId = request.IndicadoPorUserId;
-        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (Guid.TryParse(claimUserId, out var authUserId))
+        // 2. Determina quem indicou o álbum (identidade do JWT; apenas Admin pode indicar em nome de outro membro)
+        Guid? indicadoPorId = caller.Id;
+        if (caller.IsAdmin && request.IndicadoPorUserId.HasValue)
         {
-            indicadoPorId = authUserId;
+            var alvoExiste = await _context.Users.AnyAsync(u => u.Id == request.IndicadoPorUserId.Value);
+            if (!alvoExiste)
+            {
+                return NotFound(new { message = "Membro indicado não encontrado." });
+            }
+            indicadoPorId = request.IndicadoPorUserId.Value;
         }
 
         var statusInicial = AlbumStatus.EstaSemana;
-        if (!string.IsNullOrWhiteSpace(request.Status) && Enum.TryParse<AlbumStatus>(request.Status, true, out var statusInformado))
+        if (caller.IsAdmin && !string.IsNullOrWhiteSpace(request.Status) && Enum.TryParse<AlbumStatus>(request.Status, true, out var statusInformado))
         {
             statusInicial = statusInformado;
         }
@@ -362,7 +374,7 @@ public class AlbumsController : ControllerBase
                 {
                     Id = user.Id,
                     Nome = user.Nome,
-                    Email = user.Email,
+                    Email = string.Empty,
                     AvatarUrl = user.AvatarUrl,
                     IsAdmin = user.IsAdmin
                 };
@@ -393,8 +405,19 @@ public class AlbumsController : ControllerBase
     /// Altera o status do álbum (ex: de 'EstaSemana' para 'JaOuvido').
     /// </summary>
     [HttpPatch("{id:guid}/status")]
+    [Authorize]
     public async Task<IActionResult> UpdateStatus(Guid id, [FromBody] UpdateAlbumStatusDto request)
     {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+        if (!caller.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem realizar esta ação." });
+        }
+
         if (!Enum.TryParse<AlbumStatus>(request.Status, true, out var novoStatus))
         {
             return BadRequest(new { message = "Status inválido. Use 'EstaSemana' ou 'JaOuvido'." });
@@ -420,8 +443,19 @@ public class AlbumsController : ControllerBase
     /// Remove um álbum do sistema.
     /// </summary>
     [HttpDelete("{id:guid}")]
+    [Authorize]
     public async Task<IActionResult> DeleteAlbum(Guid id)
     {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+        if (!caller.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas administradores podem realizar esta ação." });
+        }
+
         var album = await _context.Albums.FindAsync(id);
         if (album == null)
         {
@@ -431,6 +465,16 @@ public class AlbumsController : ControllerBase
         _context.Albums.Remove(album);
         await _context.SaveChangesAsync();
         return NoContent();
+    }
+
+    private async Task<User?> GetAuthenticatedUserAsync()
+    {
+        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(claimUserId, out var userId))
+        {
+            return null;
+        }
+        return await _context.Users.FindAsync(userId);
     }
 
 }

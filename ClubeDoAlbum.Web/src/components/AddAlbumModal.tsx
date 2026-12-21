@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { albumsApi, spotifyApi, edicoesApi, authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { SpotifySearchResult, Edicao, MembroIndicacoesStatus, User } from '../types';
-import { X, Search, Plus, Check, Music, User as UserIcon, Sparkles, AlertCircle } from 'lucide-react';
+import { X, Search, Plus, Check, Music, User as UserIcon, Sparkles, AlertCircle, LogIn } from 'lucide-react';
 
 interface AddAlbumModalProps {
   isOpen: boolean;
@@ -155,6 +156,38 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
         </div>
 
         {/* Body Content */}
+        {!user ? (
+          <div className="p-8 text-center space-y-4 font-sans">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center">
+              <LogIn className="w-6 h-6 text-rose-400" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-display font-bold text-lg text-white">
+                Faça login para indicar um disco
+              </h3>
+              <p className="text-xs text-zinc-400 max-w-sm mx-auto leading-relaxed">
+                Apenas membros autenticados podem indicar álbuns para a rodada semanal do clube.
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 text-xs font-mono text-zinc-400 hover:text-white transition cursor-pointer"
+              >
+                Fechar
+              </button>
+              <Link
+                to="/login"
+                onClick={onClose}
+                className="glass-button-primary px-6 py-2.5 rounded-xl text-white text-xs font-mono font-bold uppercase tracking-wider inline-flex items-center gap-2 transition shadow-lg"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Entrar na Conta
+              </Link>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-6 flex-1 font-sans">
           {error && (
             <div className="p-3.5 bg-rose-950/60 border border-rose-500/40 rounded-xl text-rose-300 text-xs font-mono flex items-center gap-2">
@@ -346,6 +379,7 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

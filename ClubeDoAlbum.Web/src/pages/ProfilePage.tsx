@@ -17,6 +17,7 @@ export const ProfilePage: React.FC = () => {
   const [showUrlInput, setShowUrlInput] = useState(false);
 
   // Senha
+  const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
   const [senhaSuccess, setSenhaSuccess] = useState(false);
@@ -65,6 +66,11 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
     setSenhaError(null);
 
+    if (!senhaAtual.trim()) {
+      setSenhaError('Informe sua senha atual.');
+      return;
+    }
+
     if (novaSenha.length < 6) {
       setSenhaError('A nova senha deve ter no mínimo 6 caracteres.');
       return;
@@ -76,8 +82,9 @@ export const ProfilePage: React.FC = () => {
     }
 
     try {
-      await authApi.updatePassword({ novaSenha });
+      await authApi.updatePassword({ senhaAtual, novaSenha });
       setSenhaSuccess(true);
+      setSenhaAtual('');
       setNovaSenha('');
       setConfirmarSenha('');
       setTimeout(() => setSenhaSuccess(false), 3000);
@@ -247,6 +254,17 @@ export const ProfilePage: React.FC = () => {
             </div>
           )}
 
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-mono font-medium text-zinc-400">Senha Atual</label>
+            <input
+              type="password"
+              placeholder="Digite sua senha atual"
+              value={senhaAtual}
+              onChange={(e) => setSenhaAtual(e.target.value)}
+              className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-zinc-100 focus:outline-none focus:border-rose-500 transition"
+            />
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <label className="text-[11px] font-mono font-medium text-zinc-400">Nova Senha</label>
@@ -274,7 +292,7 @@ export const ProfilePage: React.FC = () => {
           <div className="flex justify-end pt-2">
             <button
               type="submit"
-              disabled={!novaSenha}
+              disabled={!senhaAtual || !novaSenha || !confirmarSenha}
               className="glass-button-secondary px-6 py-2.5 text-zinc-200 hover:text-white disabled:opacity-40 text-xs font-mono font-bold uppercase tracking-wider rounded-xl transition cursor-pointer"
             >
               Atualizar Senha

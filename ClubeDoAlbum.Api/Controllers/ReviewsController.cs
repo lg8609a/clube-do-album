@@ -4,6 +4,7 @@ using ClubeDoAlbum.Api.Data;
 using ClubeDoAlbum.Api.DTOs;
 using ClubeDoAlbum.Api.Models.Entities;
 using ClubeDoAlbum.Api.Models.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,11 +26,25 @@ public class ReviewsController : ControllerBase
     /// Recalcula automaticamente a média do álbum.
     /// </summary>
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<ReviewResponseDto>> CreateOrUpdateReview([FromBody] CreateReviewDto request)
     {
         if (request.Nota < 0m || request.Nota > 10m)
         {
             return BadRequest(new { message = "A nota deve estar entre 0.0 e 10.0." });
+        }
+
+        // Identidade sempre derivada estritamente do token JWT validado
+        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(claimUserId, out var userId))
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return Unauthorized(new { message = "Usuário autenticado não encontrado." });
         }
 
         var album = await _context.Albums
@@ -41,42 +56,8 @@ public class ReviewsController : ControllerBase
             return NotFound(new { message = "Álbum não encontrado." });
         }
 
-        // Determina o usuário (via JWT autenticado ou informado no body)
-        Guid userId;
-        var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (Guid.TryParse(claimUserId, out var authUserId))
-        {
-            userId = authUserId;
-        }
-        else if (request.UserId.HasValue)
-        {
-            userId = request.UserId.Value;
-        }
-        else
-        {
-            return BadRequest(new { message = "É necessário informar o 'UserId' ou estar autenticado com token JWT." });
-        }
-
-        var user = await _context.Users.FindAsync(userId);
-        if (user == null)
-        {
-            return NotFound(new { message = "Usuário não encontrado." });
-        }
-
-        // Determina se o usuário chamador possui privilégios de administrador (bypass)
-        bool isCallerAdmin = false;
-        if (Guid.TryParse(claimUserId, out var callerId))
-        {
-            var caller = await _context.Users.FindAsync(callerId);
-            if (caller?.IsAdmin == true)
-            {
-                isCallerAdmin = true;
-            }
-        }
-        else if (user.IsAdmin)
-        {
-            isCallerAdmin = true;
-        }
+        // Privilégio de administrador verificado exclusivamente no usuário autenticado no banco
+        bool isCallerAdmin = user.IsAdmin;
 
         // Regra de Negócio - Lock de Avaliações em Semanas Encerradas:
         // 1. Se a semana já foi encerrada (album.Status == JaOuvido ou Edicao.Status == Finalizada):
@@ -146,7 +127,7 @@ public class ReviewsController : ControllerBase
             {
                 Id = user.Id,
                 Nome = user.Nome,
-                Email = user.Email,
+                Email = string.Empty,
                 AvatarUrl = user.AvatarUrl,
                 IsAdmin = user.IsAdmin
             }
@@ -175,7 +156,7 @@ public class ReviewsController : ControllerBase
                 {
                     Id = av.User.Id,
                     Nome = av.User.Nome,
-                    Email = av.User.Email,
+                    Email = string.Empty,
                     AvatarUrl = av.User.AvatarUrl,
                     IsAdmin = av.User.IsAdmin
                 }

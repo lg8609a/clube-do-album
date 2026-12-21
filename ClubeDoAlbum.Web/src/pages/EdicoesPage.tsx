@@ -227,13 +227,15 @@ export const EdicoesPage: React.FC<EdicoesPageProps> = ({ onOpenCreateModal }) =
           </p>
         </div>
 
-        <button
-          onClick={onOpenCreateModal}
-          className="glass-button-primary px-5 py-2.5 rounded-xl text-white font-mono font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto shadow-lg"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          Nova Semana Temática
-        </button>
+        {user?.isAdmin && (
+          <button
+            onClick={onOpenCreateModal}
+            className="glass-button-primary px-5 py-2.5 rounded-xl text-white font-mono font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto shadow-lg"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            Nova Semana Temática
+          </button>
+        )}
       </div>
 
       {/* Edição Ativa em Andamento */}
@@ -286,13 +288,15 @@ export const EdicoesPage: React.FC<EdicoesPageProps> = ({ onOpenCreateModal }) =
                 )
               )}
 
-              <button
-                onClick={() => handleEncerrarEdicao(edicaoAtiva.id, edicaoAtiva.tema)}
-                disabled={closingId === edicaoAtiva.id}
-                className="px-4 py-2 bg-white/[0.04] hover:bg-rose-950/40 text-zinc-300 hover:text-rose-200 border border-white/[0.08] hover:border-rose-500/40 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer"
-              >
-                {closingId === edicaoAtiva.id ? 'Encerrando...' : 'Encerrar Semana'}
-              </button>
+              {user?.isAdmin && (
+                <button
+                  onClick={() => handleEncerrarEdicao(edicaoAtiva.id, edicaoAtiva.tema)}
+                  disabled={closingId === edicaoAtiva.id}
+                  className="px-4 py-2 bg-white/[0.04] hover:bg-rose-950/40 text-zinc-300 hover:text-rose-200 border border-white/[0.08] hover:border-rose-500/40 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer"
+                >
+                  {closingId === edicaoAtiva.id ? 'Encerrando...' : 'Encerrar Semana'}
+                </button>
+              )}
             </div>
           </div>
 

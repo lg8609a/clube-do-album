@@ -22,7 +22,11 @@ public class TokenService : ITokenService
 
     public string GenerateToken(User user)
     {
-        var keyString = _configuration["Jwt:Key"] ?? "ChavePadraoSuperSecretaClubeDoAlbum123!";
+        var keyString = _configuration["Jwt:Key"];
+        if (string.IsNullOrWhiteSpace(keyString) || keyString.Length < 32)
+        {
+            throw new InvalidOperationException("A configuração 'Jwt:Key' (ou variável de ambiente 'Jwt__Key') é obrigatória e deve ter no mínimo 32 caracteres.");
+        }
         var issuer = _configuration["Jwt:Issuer"] ?? "ClubeDoAlbumApi";
         var audience = _configuration["Jwt:Audience"] ?? "ClubeDoAlbumWeb";
 
