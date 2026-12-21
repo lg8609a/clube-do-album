@@ -7,7 +7,7 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (email: string, senha: string) => Promise<void>;
-  register: (dados: { nome: string; email: string; senha: string; avatarUrl?: string }) => Promise<void>;
+  register: (dados: { nome: string; email: string; senha: string; avatarUrl?: string; codigoConvite: string }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -46,7 +46,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(data.usuario);
   };
 
-  const register = async (dados: { nome: string; email: string; senha: string; avatarUrl?: string }) => {
+  const register = async (dados: { nome: string; email: string; senha: string; avatarUrl?: string; codigoConvite: string }) => {
     const data = await authApi.register(dados);
     localStorage.setItem('token_clube_do_album', data.token);
     setToken(data.token);

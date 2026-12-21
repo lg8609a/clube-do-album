@@ -21,7 +21,11 @@ export const LoginPage: React.FC = () => {
       await login(email.trim(), senha);
       navigate('/');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'E-mail ou senha incorretos.');
+      if (!err.response) {
+        setError('Não foi possível conectar ao servidor. Tente novamente em instantes.');
+      } else {
+        setError(err.response?.data?.message || 'E-mail ou senha incorretos.');
+      }
     } finally {
       setLoading(false);
     }

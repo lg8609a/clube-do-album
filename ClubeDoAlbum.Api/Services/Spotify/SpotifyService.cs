@@ -71,12 +71,19 @@ public class SpotifyService : ISpotifyService
     {
         if (string.IsNullOrWhiteSpace(spotifyId)) return null;
 
+        var cleanId = spotifyId.Trim();
+        if (!Regex.IsMatch(cleanId, @"^[a-zA-Z0-9]{22}$")) return null;
+
         var token = await GetAccessTokenAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.spotify.com/v1/albums/{spotifyId}");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.spotify.com/v1/albums/{cleanId}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var response = await _httpClient.SendAsync(request);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound ||
+            response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        {
+            return null;
+        }
         if (!response.IsSuccessStatusCode)
         {
             var err = await response.Content.ReadAsStringAsync();

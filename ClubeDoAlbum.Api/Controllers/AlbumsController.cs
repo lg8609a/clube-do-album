@@ -7,6 +7,7 @@ using ClubeDoAlbum.Api.Services.Spotify;
 using ClubeDoAlbum.Api.Services.MusicBrainz;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClubeDoAlbum.Api.Controllers;
@@ -218,6 +219,7 @@ public class AlbumsController : ControllerBase
     /// </summary>
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("write")]
     public async Task<ActionResult<AlbumResponseDto>> CreateAlbum([FromBody] CreateAlbumDto request)
     {
         var caller = await GetAuthenticatedUserAsync();
@@ -226,36 +228,32 @@ public class AlbumsController : ControllerBase
             return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
         }
 
-        string titulo = request.Titulo?.Trim() ?? string.Empty;
-        string artista = request.Artista?.Trim() ?? string.Empty;
-        int ano = request.AnoLancamento ?? 0;
-        string? capaUrl = request.CapaUrl?.Trim();
-        string? spotifyUrl = request.SpotifyUrl?.Trim();
-        string? spotifyId = request.SpotifyId?.Trim();
-
-        // 1. Se informou um input de busca ou link do Spotify, preenche automaticamente via API do Spotify
-        if (!string.IsNullOrWhiteSpace(request.SpotifyInput))
+        // 1. Validação obrigatória na API oficial do Spotify (nunca confiar em metadados arbitrários do body)
+        ClubeDoAlbum.Api.Services.Spotify.SpotifyAlbumDto? spotifyAlbum = null;
+        if (!string.IsNullOrWhiteSpace(request.SpotifyId))
         {
-            var spotifyAlbum = await _spotifyService.ResolveAlbumAsync(request.SpotifyInput);
-            if (spotifyAlbum == null && string.IsNullOrWhiteSpace(titulo))
-            {
-                return NotFound(new { message = $"Nenhum álbum foi encontrado no Spotify com a busca '{request.SpotifyInput}'. Verifique a digitação ou utilize o link direto do Spotify." });
-            }
-
-            if (spotifyAlbum != null)
-            {
-                titulo = string.IsNullOrWhiteSpace(titulo) ? spotifyAlbum.Titulo : titulo;
-                artista = string.IsNullOrWhiteSpace(artista) ? spotifyAlbum.Artista : artista;
-                ano = ano == 0 ? spotifyAlbum.AnoLancamento : ano;
-                capaUrl = string.IsNullOrWhiteSpace(capaUrl) ? spotifyAlbum.CapaUrl : capaUrl;
-                spotifyUrl = string.IsNullOrWhiteSpace(spotifyUrl) ? spotifyAlbum.SpotifyUrl : spotifyUrl;
-                spotifyId = string.IsNullOrWhiteSpace(spotifyId) ? spotifyAlbum.SpotifyId : spotifyId;
-            }
+            spotifyAlbum = await _spotifyService.GetAlbumByIdAsync(request.SpotifyId.Trim());
+        }
+        else if (!string.IsNullOrWhiteSpace(request.SpotifyInput))
+        {
+            spotifyAlbum = await _spotifyService.ResolveAlbumAsync(request.SpotifyInput.Trim());
         }
 
-        if (string.IsNullOrWhiteSpace(titulo) || string.IsNullOrWhiteSpace(artista))
+        if (spotifyAlbum == null)
         {
-            return BadRequest(new { message = "Título e Artista são obrigatórios (ou informe um SpotifyInput válido para busca automática)." });
+            return BadRequest(new { message = "É obrigatório selecionar um álbum válido existente no Spotify." });
+        }
+
+        string titulo = spotifyAlbum.Titulo.Trim();
+        string artista = spotifyAlbum.Artista.Trim();
+        int ano = spotifyAlbum.AnoLancamento;
+        string? capaUrl = spotifyAlbum.CapaUrl;
+        string? spotifyUrl = spotifyAlbum.SpotifyUrl;
+        string spotifyId = spotifyAlbum.SpotifyId;
+
+        if (string.IsNullOrWhiteSpace(titulo) || string.IsNullOrWhiteSpace(artista) || string.IsNullOrWhiteSpace(spotifyId))
+        {
+            return BadRequest(new { message = "Não foi possível obter os metadados oficiais do álbum no Spotify." });
         }
 
         // 2. Previne que o mesmo álbum seja cadastrado duas vezes no clube

@@ -6,6 +6,7 @@ public class RegisterRequestDto
     public string Email { get; set; } = string.Empty;
     public string Senha { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
+    public string? CodigoConvite { get; set; }
 }
 
 public class LoginRequestDto

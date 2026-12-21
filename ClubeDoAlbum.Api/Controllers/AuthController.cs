@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using BCrypt.Net;
 using ClubeDoAlbum.Api.Data;
 using ClubeDoAlbum.Api.DTOs;
@@ -6,6 +8,7 @@ using ClubeDoAlbum.Api.Models.Entities;
 using ClubeDoAlbum.Api.Services.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClubeDoAlbum.Api.Controllers;
@@ -16,19 +19,43 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly ITokenService _tokenService;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(AppDbContext context, ITokenService tokenService)
+    public AuthController(AppDbContext context, ITokenService tokenService, IConfiguration configuration)
     {
         _context = context;
         _tokenService = tokenService;
+        _configuration = configuration;
     }
 
     /// <summary>
-    /// Cadastra um novo membro no Clube do Álbum.
+    /// Cadastra um novo membro no Clube do Álbum (exige código de convite oficial).
     /// </summary>
     [HttpPost("register")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterRequestDto request)
     {
+        var expectedInviteCode = _configuration["Auth:InviteCode"]?.Trim();
+        if (string.IsNullOrWhiteSpace(expectedInviteCode))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Cadastros públicos estão fechados no momento. Solicite acesso ao administrador do clube."
+            });
+        }
+
+        var providedInviteCode = request.CodigoConvite?.Trim() ?? string.Empty;
+        var expectedHash = SHA256.HashData(Encoding.UTF8.GetBytes(expectedInviteCode));
+        var providedHash = SHA256.HashData(Encoding.UTF8.GetBytes(providedInviteCode));
+        if (string.IsNullOrWhiteSpace(providedInviteCode) ||
+            !CryptographicOperations.FixedTimeEquals(expectedHash, providedHash))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Código de convite inválido. Peça o código oficial ao administrador do clube."
+            });
+        }
+
         if (string.IsNullOrWhiteSpace(request.Nome) || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Senha))
         {
             return BadRequest(new { message = "Nome, email e senha são obrigatórios." });
@@ -84,6 +111,7 @@ public class AuthController : ControllerBase
     /// Realiza o login de um membro com e-mail e senha, retornando o token JWT.
     /// </summary>
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public async Task<ActionResult<AuthResponseDto>> Login([FromBody] LoginRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Senha))

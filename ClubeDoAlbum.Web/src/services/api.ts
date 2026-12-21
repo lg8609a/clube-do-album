@@ -37,7 +37,7 @@ export const authApi = {
     const res = await api.post<{ token: string; usuario: User }>('/auth/login', { email, senha });
     return res.data;
   },
-  register: async (dados: { nome: string; email: string; senha: string; avatarUrl?: string }) => {
+  register: async (dados: { nome: string; email: string; senha: string; avatarUrl?: string; codigoConvite: string }) => {
     const res = await api.post<{ token: string; usuario: User }>('/auth/register', dados);
     return res.data;
   },

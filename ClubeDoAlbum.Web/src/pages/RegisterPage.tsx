@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UserAvatar } from '../components/UserAvatar';
 import { processImageFile } from '../utils/imageUtils';
-import { Disc, UserPlus, Camera, Upload, Trash2 } from 'lucide-react';
+import { Disc, UserPlus, Camera, Upload, Trash2, KeyRound } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -13,6 +13,7 @@ export const RegisterPage: React.FC = () => {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [codigoConvite, setCodigoConvite] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -39,6 +40,12 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
     setError(null);
 
+    if (!codigoConvite.trim()) {
+      setError('Informe o código de convite do clube.');
+      setLoading(false);
+      return;
+    }
+
     if (senha.length < 6) {
       setError('A senha deve conter no mínimo 6 caracteres.');
       setLoading(false);
@@ -51,6 +58,7 @@ export const RegisterPage: React.FC = () => {
         email: email.trim(),
         senha,
         avatarUrl: avatarUrl.trim() || undefined,
+        codigoConvite: codigoConvite.trim(),
       });
       navigate('/');
     } catch (err: any) {
@@ -121,6 +129,20 @@ export const RegisterPage: React.FC = () => {
               onChange={(e) => setSenha(e.target.value)}
               required
               className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-rose-500 transition"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-mono font-semibold uppercase text-zinc-300 flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-rose-400" /> Código de Convite do Clube
+            </label>
+            <input
+              type="text"
+              placeholder="Peça o código ao administrador"
+              value={codigoConvite}
+              onChange={(e) => setCodigoConvite(e.target.value)}
+              required
+              className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl px-4 py-2.5 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-rose-500 transition font-mono"
             />
           </div>
 

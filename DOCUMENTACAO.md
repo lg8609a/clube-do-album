@@ -266,6 +266,16 @@ A construção do projeto seguiu uma abordagem evolutiva, dividida em fases estr
   - **`AddAlbumModal.tsx`:** Mensagem amigável solicitando login para usuários não autenticados.
   - **`HomePage.tsx` & `EdicoesPage.tsx`:** Exibição dos botões de gestão de edições (`Mudar / Nova Edição`, `Definir Tema`, `Nova Semana Temática`, `Encerrar Semana`) restrita a administradores.
 
+### Fase 23: Código de Convite no Cadastro, Validação Obrigatória no Spotify & Rate Limiting
+- **Contexto & Diagnóstico:** Novo teste de validação apontou duas brechas de regra de negócio após a blindagem de JWT: (1) cadastro aberto em `POST /api/auth/register` permitindo criação livre de contas com JWT imediato (spam/Sybil), e (2) `POST /api/albums` aceitando metadados arbitrários (`titulo`, `artista`, `spotifyId` falsos) sem validar existência real na API do Spotify. Também havia risco de brute-force/abuso por ausência de rate limiting.
+- **Implementação no Backend (.NET 10):**
+  - **Código de Convite (`AuthDtos.cs`, `AuthController.cs`, `appsettings.Example.json`):** `POST /api/auth/register` exige `CodigoConvite` correspondente a `Auth:InviteCode` (`Auth__InviteCode`), validado em tempo constante (`CryptographicOperations.FixedTimeEquals` sobre SHA-256). Se a variável não estiver configurada, o cadastro fecha automaticamente (fail-closed, `403 Forbidden`).
+  - **Validação no Spotify (`SpotifyService.cs`, `AlbumsController.cs`):** `GetAlbumByIdAsync` valida formato Base62 de 22 caracteres e retorna `null` em `400`/`404`. `POST /api/albums` exige que o álbum seja encontrado diretamente na API oficial do Spotify (`spotifyId` ou `spotifyInput`) e usa exclusivamente os metadados oficiais retornados por ela.
+  - **Rate Limiting & Forwarded Headers (`Program.cs`, `AuthController.cs`, `AlbumsController.cs`, `ReviewsController.cs`):** Configuração de `ForwardedHeadersOptions` (proxy reverso) e políticas `FixedWindowRateLimiter`: `"auth"` (10 req/min por IP em `/login` e `/register`) e `"write"` (30 req/min por usuário em `POST /api/albums` e `POST /api/reviews`), retornando `HTTP 429 Too Many Requests` com mensagem JSON amigável.
+- **Implementação no Frontend (React):**
+  - **`services/api.ts`, `AuthContext.tsx` & `RegisterPage.tsx`:** Inclusão do campo obrigatório `"Código de Convite do Clube"` no cadastro.
+  - **`LoginPage.tsx`:** Diferenciação entre erro de conexão com o servidor e erro de credenciais inválidas.
+
 ---
 
 ## 3. Decisões de Arquitetura & Justificativas Técnicas
@@ -541,6 +551,6 @@ A API escuta por padrão em `http://localhost:5046/api`.
   Os arquivos estáticos otimizados serão gerados na pasta `dist/`.
 
 ### 7.3. Diretrizes de Deploy
-- **Backend (.NET API):** Pode ser hospedado gratuitamente ou a baixo custo em plataformas como **Render**, **Railway** ou **Fly.io** utilizando contêiner Docker. Configure as variáveis de ambiente equivalentes ao `appsettings.json`: `ConnectionStrings__DefaultConnection`, `Spotify__ClientId`, `Spotify__ClientSecret`, `Jwt__Key` (obrigatória, mínimo 32 caracteres aleatórios) e, opcionalmente (recomendado em produção), `Cors__AllowedOrigins` (lista de origens permitidas separadas por vírgula, ex: `https://seu-app.vercel.app`).
+- **Backend (.NET API):** Pode ser hospedado gratuitamente ou a baixo custo em plataformas como **Render**, **Railway** ou **Fly.io** utilizando contêiner Docker. Configure as variáveis de ambiente equivalentes ao `appsettings.json`: `ConnectionStrings__DefaultConnection`, `Spotify__ClientId`, `Spotify__ClientSecret`, `Jwt__Key` (obrigatória, mínimo 32 caracteres aleatórios), `Auth__InviteCode` (obrigatória para liberar novos cadastros somente com código de convite) e, opcionalmente (recomendado em produção), `Cors__AllowedOrigins` (lista de origens permitidas separadas por vírgula, ex: `https://seu-app.vercel.app`).
 - **Frontend (SPA React):** Pode ser hospedado gratuitamente na **Vercel**, **Cloudflare Pages** ou **Netlify**, apontando a variável de ambiente `VITE_API_URL` para o endereço da API em produção.
 - **Banco de Dados:** O Supabase já está em nuvem com alta disponibilidade na AWS São Paulo (`sa-east-1`).

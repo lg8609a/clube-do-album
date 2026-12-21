@@ -6,6 +6,7 @@ using ClubeDoAlbum.Api.Models.Entities;
 using ClubeDoAlbum.Api.Models.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClubeDoAlbum.Api.Controllers;
@@ -27,6 +28,7 @@ public class ReviewsController : ControllerBase
     /// </summary>
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("write")]
     public async Task<ActionResult<ReviewResponseDto>> CreateOrUpdateReview([FromBody] CreateReviewDto request)
     {
         if (request.Nota < 0m || request.Nota > 10m)
