@@ -190,7 +190,7 @@ export const MyReviewsPage: React.FC = () => {
 
                 {/* Comment display */}
                 {!isEditing && rev.comentario && (
-                  <p className="text-xs text-zinc-300 bg-black/40 border border-white/[0.06] p-3.5 rounded-xl italic font-sans leading-relaxed">
+                  <p className="text-xs text-zinc-300 bg-black/40 border border-white/[0.06] p-3.5 rounded-xl italic font-sans leading-relaxed whitespace-pre-line break-words">
                     "{rev.comentario}"
                   </p>
                 )}

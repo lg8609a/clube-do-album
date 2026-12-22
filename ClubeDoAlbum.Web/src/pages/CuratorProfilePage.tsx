@@ -562,7 +562,7 @@ export const CuratorProfilePage: React.FC = () => {
                   </div>
 
                   {rev.comentario && (
-                    <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] text-xs text-zinc-300 font-sans leading-relaxed italic">
+                    <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] text-xs text-zinc-300 font-sans leading-relaxed italic whitespace-pre-line break-words">
                       "{rev.comentario}"
                     </div>
                   )}

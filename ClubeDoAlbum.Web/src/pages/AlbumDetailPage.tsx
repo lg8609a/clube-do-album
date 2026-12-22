@@ -407,7 +407,7 @@ export const AlbumDetailPage: React.FC = () => {
                     Sua Resenha / Comentário:
                   </span>
                   {existingReview.comentario ? (
-                    <p className="text-xs sm:text-sm text-zinc-200 bg-black/40 border border-white/[0.06] p-4 rounded-xl italic font-sans leading-relaxed">
+                    <p className="text-xs sm:text-sm text-zinc-200 bg-black/40 border border-white/[0.06] p-4 rounded-xl italic font-sans leading-relaxed whitespace-pre-line break-words">
                       "{existingReview.comentario}"
                     </p>
                   ) : (
@@ -561,7 +561,7 @@ export const AlbumDetailPage: React.FC = () => {
                   </div>
 
                   {rev.comentario ? (
-                    <p className="text-xs text-zinc-300 leading-relaxed font-sans pt-1">
+                    <p className="text-xs text-zinc-300 leading-relaxed font-sans pt-1 whitespace-pre-line break-words">
                       "{rev.comentario}"
                     </p>
                   ) : (
