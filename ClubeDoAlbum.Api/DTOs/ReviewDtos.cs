@@ -5,6 +5,7 @@ public class CreateReviewDto
     public Guid AlbumId { get; set; }
     public decimal Nota { get; set; } // 0.0 a 10.0
     public string? Comentario { get; set; }
+    public List<string>? FaixasFavoritas { get; set; }
 }
 
 public class ReviewResponseDto
@@ -13,6 +14,7 @@ public class ReviewResponseDto
     public Guid AlbumId { get; set; }
     public decimal Nota { get; set; }
     public string? Comentario { get; set; }
+    public List<string> FaixasFavoritas { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public UserDto Usuario { get; set; } = null!;
@@ -32,6 +34,7 @@ public class UserReviewDetailDto
     public string AlbumStatus { get; set; } = string.Empty;
     public decimal Nota { get; set; }
     public string? Comentario { get; set; }
+    public List<string> FaixasFavoritas { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }

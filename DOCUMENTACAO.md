@@ -287,6 +287,16 @@ A construção do projeto seguiu uma abordagem evolutiva, dividida em fases estr
   - **`HomePage.tsx` ("Esta Semana"):** Painel de citação estilizado no destaque do Vinil 3D (com suporte a quebras de linha) e prévia compacta em até 2 linhas nos cards do grid semanal.
   - **`AlbumDetailPage.tsx`:** Seção dedicada `"Nota do Curador"` exibindo o texto completo e permitindo criação/edição inline pelo curador que indicou o disco ou por administradores.
 
+### Fase 25: Faixas Favoritas do Álbum & Destaque da Galera
+- **Contexto & Necessidade:** Permitir que cada membro marque suas músicas favoritas do disco (sem limite de quantidade) diretamente na tracklist da página de avaliação, exibindo-as como tags junto com sua resenha e destacando as faixas mais votadas pelo grupo.
+- **Implementação no Banco de Dados & Backend (.NET 10):**
+  - **Entidade, DbContext & Migration (`Avaliacao.cs`, `AppDbContext.cs`, `AddFaixasFavoritasToAvaliacao`):** Adição da coluna `FaixasFavoritas` (`text[] NOT NULL DEFAULT '{}'::text[]`) na tabela `avaliacoes` no PostgreSQL (Supabase). Por viver na tabela `avaliacoes`, respeita automaticamente o selamento de semanas encerradas (e o bypass de Admin) e não depende de novas chamadas ao Spotify para exibição.
+  - **DTOs & Controllers (`ReviewDtos.cs`, `ReviewsController.cs`, `AlbumsController.cs`):** `CreateReviewDto.FaixasFavoritas` nullable (preservando faixas salvas em edições parciais como em *Minhas Avaliações*), sanitização com trim, deduplicação case-insensitive e retorno em `ReviewResponseDto` e `UserReviewDetailDto`.
+- **Implementação no Frontend (React):**
+  - **`AlbumTracklist.tsx`:** Botão de estrela (`★`) ao lado de cada música para favoritar/desfavoritar (enquanto a avaliação estiver aberta), realce visual nas faixas escolhidas e contador **Destaque da Galera** (`★ N`) com destaque âmbar para as mais votadas.
+  - **`AlbumDetailPage.tsx`:** Envio das faixas favoritas junto com nota/resenha, bloco de tags selecionadas no formulário com remoção rápida (`×`), exibição na avaliação selada e em *"Avaliações dos Amigos"*.
+  - **`MyReviewsPage.tsx` & `CuratorProfilePage.tsx`:** Exibição das tags douradas das músicas favoritas em cada avaliação.
+
 ---
 
 ## 3. Decisões de Arquitetura & Justificativas Técnicas

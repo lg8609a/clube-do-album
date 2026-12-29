@@ -561,6 +561,20 @@ export const CuratorProfilePage: React.FC = () => {
                     </div>
                   </div>
 
+                  {rev.faixasFavoritas && rev.faixasFavoritas.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {rev.faixasFavoritas.map((track) => (
+                        <span
+                          key={track}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[10px] font-mono font-semibold"
+                        >
+                          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 shrink-0" />
+                          {track}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   {rev.comentario && (
                     <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] text-xs text-zinc-300 font-sans leading-relaxed italic whitespace-pre-line break-words">
                       "{rev.comentario}"

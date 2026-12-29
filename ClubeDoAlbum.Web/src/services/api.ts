@@ -104,7 +104,7 @@ export const albumsApi = {
 
 // Reviews API
 export const reviewsApi = {
-  createReview: async (data: { albumId: string; nota: number; comentario?: string }) => {
+  createReview: async (data: { albumId: string; nota: number; comentario?: string; faixasFavoritas?: string[] }) => {
     const res = await api.post<Review>('/reviews', data);
     return res.data;
   },

@@ -80,11 +80,23 @@ public class ReviewsController : ControllerBase
             });
         }
 
+        List<string>? faixasSanitizadas = request.FaixasFavoritas?
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f.Trim())
+            .Select(f => f.Length > 250 ? f[..250] : f)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(100)
+            .ToList();
+
         if (review != null)
         {
             // Atualiza avaliação existente
             review.Nota = Math.Round(request.Nota, 1);
             review.Comentario = request.Comentario?.Trim();
+            if (faixasSanitizadas != null)
+            {
+                review.FaixasFavoritas = faixasSanitizadas;
+            }
             review.UpdatedAt = DateTime.UtcNow;
         }
         else
@@ -96,6 +108,7 @@ public class ReviewsController : ControllerBase
                 UserId = userId,
                 Nota = Math.Round(request.Nota, 1),
                 Comentario = request.Comentario?.Trim(),
+                FaixasFavoritas = faixasSanitizadas ?? new List<string>(),
                 CreatedAt = DateTime.UtcNow
             };
             _context.Avaliacoes.Add(review);
@@ -123,6 +136,7 @@ public class ReviewsController : ControllerBase
             AlbumId = review.AlbumId,
             Nota = review.Nota,
             Comentario = review.Comentario,
+            FaixasFavoritas = review.FaixasFavoritas ?? new List<string>(),
             CreatedAt = review.CreatedAt,
             UpdatedAt = review.UpdatedAt,
             Usuario = new UserDto
@@ -152,6 +166,7 @@ public class ReviewsController : ControllerBase
                 AlbumId = av.AlbumId,
                 Nota = av.Nota,
                 Comentario = av.Comentario,
+                FaixasFavoritas = av.FaixasFavoritas,
                 CreatedAt = av.CreatedAt,
                 UpdatedAt = av.UpdatedAt,
                 Usuario = new UserDto
@@ -195,6 +210,7 @@ public class ReviewsController : ControllerBase
                     : av.Album.Status.ToString(),
                 Nota = av.Nota,
                 Comentario = av.Comentario,
+                FaixasFavoritas = av.FaixasFavoritas,
                 CreatedAt = av.CreatedAt,
                 UpdatedAt = av.UpdatedAt
             })

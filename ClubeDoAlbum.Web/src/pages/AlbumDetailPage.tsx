@@ -40,6 +40,7 @@ export const AlbumDetailPage: React.FC = () => {
   // Review Form
   const [userScore, setUserScore] = useState(8.0);
   const [userComment, setUserComment] = useState('');
+  const [userFavoriteTracks, setUserFavoriteTracks] = useState<string[]>([]);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
 
@@ -60,6 +61,9 @@ export const AlbumDetailPage: React.FC = () => {
         if (myReview) {
           setUserScore(myReview.nota);
           setUserComment(myReview.comentario || '');
+          setUserFavoriteTracks(myReview.faixasFavoritas || []);
+        } else {
+          setUserFavoriteTracks([]);
         }
       }
     } catch (err: any) {
@@ -85,6 +89,7 @@ export const AlbumDetailPage: React.FC = () => {
         albumId: album.id,
         nota: userScore,
         comentario: userComment.trim() || undefined,
+        faixasFavoritas: userFavoriteTracks,
       });
 
       setReviewSuccess(true);
@@ -177,6 +182,26 @@ export const AlbumDetailPage: React.FC = () => {
   const canEditCuratorNote =
     !!user && (user.isAdmin || (!!album.indicadoPor && album.indicadoPor.id === user.id));
 
+  const trackFavoriteCounts = album.avaliacoes.reduce<Record<string, number>>((acc, rev) => {
+    (rev.faixasFavoritas || []).forEach((track) => {
+      const key = track.trim().toLowerCase();
+      if (key) {
+        acc[key] = (acc[key] || 0) + 1;
+      }
+    });
+    return acc;
+  }, {});
+
+  const handleToggleFavoriteTrack = (trackTitle: string) => {
+    setUserFavoriteTracks((prev) => {
+      const exists = prev.some((t) => t.toLowerCase() === trackTitle.toLowerCase());
+      if (exists) {
+        return prev.filter((t) => t.toLowerCase() !== trackTitle.toLowerCase());
+      }
+      return [...prev, trackTitle];
+    });
+  };
+
   return (
     <div className="space-y-12 pb-20 max-w-5xl mx-auto">
       {/* Back Button */}
@@ -246,7 +271,13 @@ export const AlbumDetailPage: React.FC = () => {
             </div>
 
             {/* Tracklist Compacto (Posicionado imediatamente abaixo do nome/ano da banda e antes da nota) */}
-            <AlbumTracklist faixas={album.faixas} />
+            <AlbumTracklist
+              faixas={album.faixas}
+              selectedTracks={userFavoriteTracks}
+              onToggleTrack={handleToggleFavoriteTrack}
+              canToggle={!!user && !isReviewLocked}
+              trackFavoriteCounts={trackFavoriteCounts}
+            />
 
             {/* Score & Tier Display */}
             <div className="flex flex-wrap items-center gap-4 py-1">
@@ -547,6 +578,25 @@ export const AlbumDetailPage: React.FC = () => {
                     </p>
                   )}
                 </div>
+
+                {existingReview.faixasFavoritas && existingReview.faixasFavoritas.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-semibold block">
+                      Suas Faixas Favoritas:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {existingReview.faixasFavoritas.map((track) => (
+                        <span
+                          key={track}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[11px] font-mono font-semibold"
+                        >
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
+                          {track}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -604,6 +654,45 @@ export const AlbumDetailPage: React.FC = () => {
                     className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-2xl p-4 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition resize-none font-sans"
                   />
                 </div>
+              </div>
+
+              {/* Faixas Favoritas selecionadas */}
+              <div className="p-4 rounded-2xl bg-black/30 border border-white/[0.06] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    Faixas Favoritas ({userFavoriteTracks.length})
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-500">
+                    Selecione na ★ ao lado das faixas acima
+                  </span>
+                </div>
+                {userFavoriteTracks.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {userFavoriteTracks.map((track) => (
+                      <span
+                        key={track}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs font-mono font-semibold"
+                      >
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
+                        <span>{track}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFavoriteTrack(track)}
+                          className="ml-0.5 text-amber-300/70 hover:text-white transition cursor-pointer"
+                          title={`Remover "${track}"`}
+                          aria-label={`Remover ${track}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-zinc-500 font-mono">
+                    Nenhuma faixa favoritada ainda. Clique na estrela ★ ao lado das músicas que mais se destacaram para incluí-las junto da sua review!
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end">
@@ -690,6 +779,20 @@ export const AlbumDetailPage: React.FC = () => {
                       </span>
                     </div>
                   </div>
+
+                  {rev.faixasFavoritas && rev.faixasFavoritas.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {rev.faixasFavoritas.map((track) => (
+                        <span
+                          key={track}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[10px] font-mono font-semibold"
+                        >
+                          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 shrink-0" />
+                          {track}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {rev.comentario ? (
                     <p className="text-xs text-zinc-300 leading-relaxed font-sans pt-1 whitespace-pre-line break-words">

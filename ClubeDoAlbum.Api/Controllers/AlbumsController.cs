@@ -172,6 +172,7 @@ public class AlbumsController : ControllerBase
                     AlbumId = av.AlbumId,
                     Nota = av.Nota,
                     Comentario = av.Comentario,
+                    FaixasFavoritas = av.FaixasFavoritas ?? new List<string>(),
                     CreatedAt = av.CreatedAt,
                     UpdatedAt = av.UpdatedAt,
                     Usuario = new UserDto

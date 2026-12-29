@@ -188,6 +188,21 @@ export const MyReviewsPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Favorite tracks badges */}
+                {!isEditing && rev.faixasFavoritas && rev.faixasFavoritas.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {rev.faixasFavoritas.map((track) => (
+                      <span
+                        key={track}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[10px] font-mono font-semibold"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 shrink-0" />
+                        {track}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {/* Comment display */}
                 {!isEditing && rev.comentario && (
                   <p className="text-xs text-zinc-300 bg-black/40 border border-white/[0.06] p-3.5 rounded-xl italic font-sans leading-relaxed whitespace-pre-line break-words">

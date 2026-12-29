@@ -12,6 +12,7 @@ public class Avaliacao
 
     public decimal Nota { get; set; } // 0.0 a 10.0
     public string? Comentario { get; set; }
+    public List<string> FaixasFavoritas { get; set; } = new();
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }

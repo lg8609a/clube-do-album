@@ -21,6 +21,7 @@ export interface Review {
   albumId: string;
   nota: number;
   comentario?: string;
+  faixasFavoritas?: string[];
   createdAt: string;
   updatedAt?: string;
   usuario: User;
@@ -135,6 +136,7 @@ export interface UserReviewDetail {
   albumStatus?: AlbumStatus;
   nota: number;
   comentario?: string;
+  faixasFavoritas?: string[];
   createdAt: string;
   updatedAt?: string;
 }

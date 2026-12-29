@@ -75,6 +75,9 @@ public class AppDbContext : DbContext
             entity.ToTable("avaliacoes");
             entity.HasKey(av => av.Id);
             entity.Property(av => av.Nota).HasPrecision(3, 1).IsRequired();
+            entity.Property(av => av.FaixasFavoritas)
+                  .HasColumnType("text[]")
+                  .HasDefaultValueSql("'{}'::text[]");
 
             // Regra de negócio: Cada membro só pode avaliar uma única vez o mesmo álbum
             entity.HasIndex(av => new { av.AlbumId, av.UserId }).IsUnique();
