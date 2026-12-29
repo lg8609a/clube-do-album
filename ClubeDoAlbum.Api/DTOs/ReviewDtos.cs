@@ -15,9 +15,40 @@ public class ReviewResponseDto
     public decimal Nota { get; set; }
     public string? Comentario { get; set; }
     public List<string> FaixasFavoritas { get; set; } = new();
+    public int Upvotes { get; set; }
+    public int Downvotes { get; set; }
+    public int MeuVoto { get; set; } // 1 = upvote, -1 = downvote, 0 = sem voto
+    public List<ReviewReplyDto> Respostas { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public UserDto Usuario { get; set; } = null!;
+}
+
+public class ReviewReplyDto
+{
+    public Guid Id { get; set; }
+    public Guid AvaliacaoId { get; set; }
+    public string Texto { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public UserDto Usuario { get; set; } = null!;
+}
+
+public class CreateReviewReplyDto
+{
+    public string Texto { get; set; } = string.Empty;
+}
+
+public class VoteReviewDto
+{
+    public int Valor { get; set; } // 1 = upvote, -1 = downvote
+}
+
+public class VoteReviewResponseDto
+{
+    public Guid AvaliacaoId { get; set; }
+    public int Upvotes { get; set; }
+    public int Downvotes { get; set; }
+    public int MeuVoto { get; set; }
 }
 
 public class UserReviewDetailDto

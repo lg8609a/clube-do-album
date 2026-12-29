@@ -297,6 +297,21 @@ A construção do projeto seguiu uma abordagem evolutiva, dividida em fases estr
   - **`AlbumDetailPage.tsx`:** Envio das faixas favoritas junto com nota/resenha, bloco de tags selecionadas no formulário com remoção rápida (`×`), exibição na avaliação selada e em *"Avaliações dos Amigos"*.
   - **`MyReviewsPage.tsx` & `CuratorProfilePage.tsx`:** Exibição das tags douradas das músicas favoritas em cada avaliação.
 
+### Fase 26: Respostas às Reviews & Sistema de Upvote/Downvote
+- **Contexto & Necessidade:** Os membros pediram interação direta com as avaliações dos colegas, podendo responder/comentar em reviews específicas e votar com *Upvote* ou *Downvote* (apenas um por avaliação, sem permitir voto na própria review).
+- **Implementação no Banco de Dados & Backend (.NET 10):**
+  - **Entidades & Migration (`AvaliacaoResposta.cs`, `AvaliacaoVoto.cs`, `AppDbContext.cs`, `AddReviewRepliesAndVotes`):**
+    - Tabela `avaliacao_respostas`: respostas vinculadas a `avaliacoes` e `users` com FK `CASCADE`, limite de 1000 caracteres, índice composto `(AvaliacaoId, CreatedAt)` e RLS habilitado.
+    - Tabela `avaliacao_votos`: votos vinculados a `avaliacoes` e `users` com FK `CASCADE`, `UNIQUE(AvaliacaoId, UserId)`, check constraint `"Valor" IN (-1, 1)` e RLS habilitado.
+  - **DTOs & Endpoints (`ReviewDtos.cs`, `ReviewsController.cs`, `AlbumsController.cs`):**
+    - Retorno de `Upvotes`, `Downvotes`, `MeuVoto` e `Respostas` (ordenadas cronologicamente) em `GET /api/albums/{id}` e `GET /api/reviews/album/{albumId}` usando `.AsSplitQuery()`.
+    - `POST /api/reviews/{reviewId}/vote` (`[Authorize]`, rate limit `"write"`): bloqueia auto-voto (`400 Bad Request`), registra, alterna (upvote ↔ downvote) ou remove o voto ao clicar novamente no mesmo botão.
+    - `POST /api/reviews/{reviewId}/replies` (`[Authorize]`, rate limit `"write"`): publica resposta em qualquer review (até 1000 caracteres).
+    - `DELETE /api/reviews/replies/{replyId}` (`[Authorize]`, rate limit `"write"`): exclusão restrita ao autor da resposta ou administrador.
+- **Implementação no Frontend (React):**
+  - **`ReviewCard.tsx`:** Novo componente modular com botões de *Upvote* / *Downvote* (desabilitados na própria review e para visitantes deslogados), thread de respostas cronológica com rolagem suave, formulário inline para responder e exclusão pelo autor/Admin.
+  - **`AlbumDetailPage.tsx`:** Integração do `ReviewCard` com atualização imediata de estado local ao votar, responder ou excluir respostas.
+
 ---
 
 ## 3. Decisões de Arquitetura & Justificativas Técnicas

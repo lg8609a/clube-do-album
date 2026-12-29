@@ -131,12 +131,24 @@ public class AlbumsController : ControllerBase
             .Include(a => a.IndicadoPorUser)
             .Include(a => a.Avaliacoes)
                 .ThenInclude(av => av.User)
+            .Include(a => a.Avaliacoes)
+                .ThenInclude(av => av.Votos)
+            .Include(a => a.Avaliacoes)
+                .ThenInclude(av => av.Respostas)
+                    .ThenInclude(r => r.User)
             .AsNoTracking()
+            .AsSplitQuery()
             .FirstOrDefaultAsync(a => a.Id == id);
 
         if (album == null)
         {
             return NotFound(new { message = "Álbum não encontrado." });
+        }
+
+        Guid? currentAuthUserId = null;
+        if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedAuthUserId))
+        {
+            currentAuthUserId = parsedAuthUserId;
         }
 
         var dto = new AlbumDetailDto
@@ -156,6 +168,9 @@ public class AlbumsController : ControllerBase
             CreatedAt = album.CreatedAt,
             EdicaoId = album.EdicaoId,
             EdicaoTema = album.Edicao?.Tema,
+            MinhaNota = currentAuthUserId.HasValue
+                ? album.Avaliacoes.FirstOrDefault(av => av.UserId == currentAuthUserId.Value)?.Nota
+                : null,
             IndicadoPor = album.IndicadoPorUser != null ? new UserDto
             {
                 Id = album.IndicadoPorUser.Id,
@@ -173,6 +188,29 @@ public class AlbumsController : ControllerBase
                     Nota = av.Nota,
                     Comentario = av.Comentario,
                     FaixasFavoritas = av.FaixasFavoritas ?? new List<string>(),
+                    Upvotes = av.Votos.Count(v => v.Valor == 1),
+                    Downvotes = av.Votos.Count(v => v.Valor == -1),
+                    MeuVoto = currentAuthUserId.HasValue
+                        ? av.Votos.FirstOrDefault(v => v.UserId == currentAuthUserId.Value)?.Valor ?? 0
+                        : 0,
+                    Respostas = av.Respostas
+                        .OrderBy(r => r.CreatedAt)
+                        .Select(r => new ReviewReplyDto
+                        {
+                            Id = r.Id,
+                            AvaliacaoId = r.AvaliacaoId,
+                            Texto = r.Texto,
+                            CreatedAt = r.CreatedAt,
+                            Usuario = new UserDto
+                            {
+                                Id = r.User.Id,
+                                Nome = r.User.Nome,
+                                Email = string.Empty,
+                                AvatarUrl = r.User.AvatarUrl,
+                                IsAdmin = r.User.IsAdmin
+                            }
+                        })
+                        .ToList(),
                     CreatedAt = av.CreatedAt,
                     UpdatedAt = av.UpdatedAt,
                     Usuario = new UserDto
@@ -186,11 +224,6 @@ public class AlbumsController : ControllerBase
                 })
                 .ToList()
         };
-
-        if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentAuthUserId))
-        {
-            dto.MinhaNota = album.Avaliacoes.FirstOrDefault(av => av.UserId == currentAuthUserId)?.Nota;
-        }
 
         // 1. Se ainda não tem país de origem cadastrado, resolve via MusicBrainz e salva no banco
         if (string.IsNullOrWhiteSpace(dto.PaisOrigem) && !string.IsNullOrWhiteSpace(album.Artista))

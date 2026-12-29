@@ -16,12 +16,24 @@ export interface User {
   isAdmin: boolean;
 }
 
+export interface ReviewReply {
+  id: string;
+  avaliacaoId: string;
+  texto: string;
+  createdAt: string;
+  usuario: User;
+}
+
 export interface Review {
   id: string;
   albumId: string;
   nota: number;
   comentario?: string;
   faixasFavoritas?: string[];
+  upvotes: number;
+  downvotes: number;
+  meuVoto: number; // 1 = upvote, -1 = downvote, 0 = sem voto
+  respostas: ReviewReply[];
   createdAt: string;
   updatedAt?: string;
   usuario: User;

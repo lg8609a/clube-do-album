@@ -13,6 +13,8 @@ public class AppDbContext : DbContext
     public DbSet<Edicao> Edicoes => Set<Edicao>();
     public DbSet<Album> Albums => Set<Album>();
     public DbSet<Avaliacao> Avaliacoes => Set<Avaliacao>();
+    public DbSet<AvaliacaoResposta> AvaliacaoRespostas => Set<AvaliacaoResposta>();
+    public DbSet<AvaliacaoVoto> AvaliacaoVotos => Set<AvaliacaoVoto>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +92,50 @@ public class AppDbContext : DbContext
             entity.HasOne(av => av.User)
                   .WithMany(u => u.Avaliacoes)
                   .HasForeignKey(av => av.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // AvaliacaoResposta
+        modelBuilder.Entity<AvaliacaoResposta>(entity =>
+        {
+            entity.ToTable("avaliacao_respostas");
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.Texto).HasMaxLength(1000).IsRequired();
+
+            entity.HasIndex(r => new { r.AvaliacaoId, r.CreatedAt });
+            entity.HasIndex(r => r.UserId);
+
+            entity.HasOne(r => r.Avaliacao)
+                  .WithMany(av => av.Respostas)
+                  .HasForeignKey(r => r.AvaliacaoId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(r => r.User)
+                  .WithMany()
+                  .HasForeignKey(r => r.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // AvaliacaoVoto
+        modelBuilder.Entity<AvaliacaoVoto>(entity =>
+        {
+            entity.ToTable("avaliacao_votos", t =>
+                t.HasCheckConstraint("CK_avaliacao_votos_valor", "\"Valor\" IN (-1, 1)"));
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.Valor).IsRequired();
+
+            // Regra de negócio: cada membro pode dar no máximo 1 voto (upvote ou downvote) por avaliação
+            entity.HasIndex(v => new { v.AvaliacaoId, v.UserId }).IsUnique();
+            entity.HasIndex(v => v.UserId);
+
+            entity.HasOne(v => v.Avaliacao)
+                  .WithMany(av => av.Votos)
+                  .HasForeignKey(v => v.AvaliacaoId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(v => v.User)
+                  .WithMany()
+                  .HasForeignKey(v => v.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
     }

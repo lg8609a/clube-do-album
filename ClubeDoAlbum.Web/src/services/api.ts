@@ -5,6 +5,7 @@ import type {
   CuratorRankingItem,
   RankingItem,
   Review,
+  ReviewReply,
   SpotifySearchResult,
   User,
   UserReviewDetail,
@@ -115,6 +116,20 @@ export const reviewsApi = {
   getReviewsByUser: async (userId: string) => {
     const res = await api.get<UserReviewDetail[]>(`/reviews/user/${userId}`);
     return res.data;
+  },
+  voteReview: async (reviewId: string, valor: 1 | -1) => {
+    const res = await api.post<{ avaliacaoId: string; upvotes: number; downvotes: number; meuVoto: number }>(
+      `/reviews/${reviewId}/vote`,
+      { valor }
+    );
+    return res.data;
+  },
+  addReply: async (reviewId: string, texto: string) => {
+    const res = await api.post<ReviewReply>(`/reviews/${reviewId}/replies`, { texto });
+    return res.data;
+  },
+  deleteReply: async (replyId: string) => {
+    await api.delete(`/reviews/replies/${replyId}`);
   },
 };
 

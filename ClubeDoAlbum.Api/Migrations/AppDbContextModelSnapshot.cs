@@ -125,6 +125,69 @@ namespace ClubeDoAlbum.Api.Migrations
                     b.ToTable("avaliacoes", (string)null);
                 });
 
+            modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.AvaliacaoResposta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AvaliacaoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AvaliacaoId", "CreatedAt");
+
+                    b.ToTable("avaliacao_respostas", (string)null);
+                });
+
+            modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.AvaliacaoVoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AvaliacaoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("Valor")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AvaliacaoId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("avaliacao_votos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_avaliacao_votos_valor", "\"Valor\" IN (-1, 1)");
+                        });
+                });
+
             modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.Edicao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -233,9 +296,54 @@ namespace ClubeDoAlbum.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.AvaliacaoResposta", b =>
+                {
+                    b.HasOne("ClubeDoAlbum.Api.Models.Entities.Avaliacao", "Avaliacao")
+                        .WithMany("Respostas")
+                        .HasForeignKey("AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ClubeDoAlbum.Api.Models.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Avaliacao");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.AvaliacaoVoto", b =>
+                {
+                    b.HasOne("ClubeDoAlbum.Api.Models.Entities.Avaliacao", "Avaliacao")
+                        .WithMany("Votos")
+                        .HasForeignKey("AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ClubeDoAlbum.Api.Models.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Avaliacao");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.Album", b =>
                 {
                     b.Navigation("Avaliacoes");
+                });
+
+            modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.Avaliacao", b =>
+                {
+                    b.Navigation("Respostas");
+
+                    b.Navigation("Votos");
                 });
 
             modelBuilder.Entity("ClubeDoAlbum.Api.Models.Entities.Edicao", b =>

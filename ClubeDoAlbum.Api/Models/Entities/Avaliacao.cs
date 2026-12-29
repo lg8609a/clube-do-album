@@ -16,5 +16,9 @@ public class Avaliacao
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
+
+    // Interações da comunidade
+    public ICollection<AvaliacaoResposta> Respostas { get; set; } = new List<AvaliacaoResposta>();
+    public ICollection<AvaliacaoVoto> Votos { get; set; } = new List<AvaliacaoVoto>();
 }
 

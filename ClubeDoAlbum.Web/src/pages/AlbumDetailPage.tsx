@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { albumsApi, reviewsApi } from '../services/api';
-import { AlbumDetail } from '../types';
+import { AlbumDetail, ReviewReply } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { TierBadge } from '../components/TierBadge';
 import { ScoreInput } from '../components/ScoreInput';
 import { UserAvatar } from '../components/UserAvatar';
 import { CountryFlag } from '../components/CountryFlag';
 import { AlbumTracklist } from '../components/AlbumTracklist';
+import { ReviewCard } from '../components/ReviewCard';
 import {
   Disc3,
   Star,
@@ -199,6 +200,44 @@ export const AlbumDetailPage: React.FC = () => {
         return prev.filter((t) => t.toLowerCase() !== trackTitle.toLowerCase());
       }
       return [...prev, trackTitle];
+    });
+  };
+
+  const handleVoteUpdated = (reviewId: string, upvotes: number, downvotes: number, meuVoto: number) => {
+    setAlbum((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        avaliacoes: prev.avaliacoes.map((av) =>
+          av.id === reviewId ? { ...av, upvotes, downvotes, meuVoto } : av
+        ),
+      };
+    });
+  };
+
+  const handleReplyAdded = (reviewId: string, reply: ReviewReply) => {
+    setAlbum((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        avaliacoes: prev.avaliacoes.map((av) =>
+          av.id === reviewId ? { ...av, respostas: [...(av.respostas || []), reply] } : av
+        ),
+      };
+    });
+  };
+
+  const handleReplyDeleted = (reviewId: string, replyId: string) => {
+    setAlbum((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        avaliacoes: prev.avaliacoes.map((av) =>
+          av.id === reviewId
+            ? { ...av, respostas: (av.respostas || []).filter((r) => r.id !== replyId) }
+            : av
+        ),
+      };
     });
   };
 
@@ -737,72 +776,17 @@ export const AlbumDetailPage: React.FC = () => {
         </div>
 
         {album.avaliacoes.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {album.avaliacoes.map((rev) => (
-              <div
+              <ReviewCard
                 key={rev.id}
-                className="glass-panel rounded-2xl p-5 space-y-3 flex flex-col justify-between border border-white/[0.06]"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <UserAvatar
-                        name={rev.usuario.nome}
-                        avatarUrl={rev.usuario.avatarUrl}
-                        size="sm"
-                        className="!rounded-full border border-white/10"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-bold text-xs text-white leading-tight">{rev.usuario.nome}</p>
-                          {album.indicadoPor && rev.usuario.id === album.indicadoPor.id && (
-                            <span
-                              className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-rose-300 font-bold flex items-center gap-1 shrink-0"
-                              title="Como este álbum foi indicado por este curador, sua nota possui peso 0.5 (metade) no cálculo da média final."
-                            >
-                              <span>Curador</span>
-                              <span className="text-zinc-500">•</span>
-                              <span className="text-amber-400">Peso 0.5</span>
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-zinc-500 font-mono">
-                          {new Date(rev.createdAt).toLocaleDateString('pt-BR')}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 bg-black/60 border border-white/10 px-3 py-1 rounded-xl">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                      <span className="font-mono font-bold text-sm text-white tabular-nums">
-                        {rev.nota.toFixed(1)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {rev.faixasFavoritas && rev.faixasFavoritas.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {rev.faixasFavoritas.map((track) => (
-                        <span
-                          key={track}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 text-[10px] font-mono font-semibold"
-                        >
-                          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 shrink-0" />
-                          {track}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {rev.comentario ? (
-                    <p className="text-xs text-zinc-300 leading-relaxed font-sans pt-1 whitespace-pre-line break-words">
-                      "{rev.comentario}"
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-zinc-600 italic font-mono">Sem resenha escrita.</p>
-                  )}
-                </div>
-              </div>
+                review={rev}
+                currentUser={user}
+                isCurator={!!album.indicadoPor && rev.usuario.id === album.indicadoPor.id}
+                onVoteUpdated={handleVoteUpdated}
+                onReplyAdded={handleReplyAdded}
+                onReplyDeleted={handleReplyDeleted}
+              />
             ))}
           </div>
         ) : (
