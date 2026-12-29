@@ -27,6 +27,9 @@ public class Album
     public AlbumStatus Status { get; set; } = AlbumStatus.EstaSemana;
     public decimal NotaMedia { get; set; } = 0m;
 
+    // Breve nota/explicação opcional do curador ao indicar o álbum
+    public string? NotaCurador { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Relacionamentos

@@ -18,6 +18,7 @@ public class CreateAlbumDto
     public string? SpotifyUrl { get; set; }
     public string? SpotifyId { get; set; }
     public string? PaisOrigem { get; set; }
+    public string? NotaCurador { get; set; }
 
     public Guid? EdicaoId { get; set; }
     public Guid? IndicadoPorUserId { get; set; }
@@ -38,6 +39,7 @@ public class AlbumResponseDto
     public string? SpotifyUrl { get; set; }
     public string? SpotifyId { get; set; }
     public string? PaisOrigem { get; set; }
+    public string? NotaCurador { get; set; }
     public string Status { get; set; } = string.Empty;
     public decimal NotaMedia { get; set; }
     public string Classificacao => ClassificacaoNotaHelper.ObterClassificacao(NotaMedia);
@@ -63,4 +65,9 @@ public class UpdateAlbumStatusDto
 {
     public string Status { get; set; } = string.Empty; // "EstaSemana" ou "JaOuvido"
     public Guid? EdicaoId { get; set; }
+}
+
+public class UpdateNotaCuradorDto
+{
+    public string? NotaCurador { get; set; }
 }

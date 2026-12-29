@@ -48,6 +48,9 @@ namespace ClubeDoAlbum.Api.Migrations
                     b.Property<Guid?>("IndicadoPorUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("NotaCurador")
+                        .HasColumnType("text");
+
                     b.Property<decimal>("NotaMedia")
                         .HasPrecision(3, 1)
                         .HasColumnType("numeric(3,1)");

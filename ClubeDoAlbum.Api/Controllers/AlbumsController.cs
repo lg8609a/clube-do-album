@@ -96,6 +96,7 @@ public class AlbumsController : ControllerBase
                 SpotifyUrl = a.SpotifyUrl,
                 SpotifyId = a.SpotifyId,
                 PaisOrigem = a.PaisOrigem,
+                NotaCurador = a.NotaCurador,
                 Status = a.Status.ToString(),
                 NotaMedia = a.NotaMedia,
                 TotalAvaliacoes = a.Avaliacoes.Count,
@@ -148,6 +149,7 @@ public class AlbumsController : ControllerBase
             SpotifyUrl = album.SpotifyUrl,
             SpotifyId = album.SpotifyId,
             PaisOrigem = album.PaisOrigem,
+            NotaCurador = album.NotaCurador,
             Status = album.Status.ToString(),
             NotaMedia = album.NotaMedia,
             TotalAvaliacoes = album.Avaliacoes.Count,
@@ -343,6 +345,12 @@ public class AlbumsController : ControllerBase
             paisOrigem = await _musicBrainzService.ObterPaisOrigemArtistaAsync(artista);
         }
 
+        string? notaCurador = string.IsNullOrWhiteSpace(request.NotaCurador) ? null : request.NotaCurador.Trim();
+        if (notaCurador != null && notaCurador.Length > 1000)
+        {
+            return BadRequest(new { message = "A nota do curador deve ter no máximo 1000 caracteres." });
+        }
+
         var album = new Album
         {
             Titulo = titulo,
@@ -352,6 +360,7 @@ public class AlbumsController : ControllerBase
             SpotifyUrl = spotifyUrl,
             SpotifyId = spotifyId,
             PaisOrigem = paisOrigem,
+            NotaCurador = notaCurador,
             Status = statusInicial,
             EdicaoId = edicaoId,
             IndicadoPorUserId = indicadoPorId,
@@ -389,6 +398,7 @@ public class AlbumsController : ControllerBase
             SpotifyUrl = album.SpotifyUrl,
             SpotifyId = album.SpotifyId,
             PaisOrigem = album.PaisOrigem,
+            NotaCurador = album.NotaCurador,
             Status = album.Status.ToString(),
             NotaMedia = album.NotaMedia,
             TotalAvaliacoes = 0,
@@ -435,6 +445,44 @@ public class AlbumsController : ControllerBase
 
         await _context.SaveChangesAsync();
         return Ok(new { message = $"Status do álbum atualizado para {novoStatus} com sucesso." });
+    }
+
+    /// <summary>
+    /// Atualiza a nota/explicação do curador para o álbum indicado (apenas o próprio curador ou administrador).
+    /// </summary>
+    [HttpPatch("{id:guid}/nota-curador")]
+    [Authorize]
+    [EnableRateLimiting("write")]
+    public async Task<IActionResult> UpdateNotaCurador(Guid id, [FromBody] UpdateNotaCuradorDto request)
+    {
+        var caller = await GetAuthenticatedUserAsync();
+        if (caller == null)
+        {
+            return Unauthorized(new { message = "Sessão inválida. Faça login novamente." });
+        }
+
+        var album = await _context.Albums.FindAsync(id);
+        if (album == null)
+        {
+            return NotFound(new { message = "Álbum não encontrado." });
+        }
+
+        bool isCurator = album.IndicadoPorUserId.HasValue && album.IndicadoPorUserId.Value == caller.Id;
+        if (!isCurator && !caller.IsAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Apenas o curador que indicou este álbum ou um administrador pode editar a nota do curador." });
+        }
+
+        string? notaCurador = string.IsNullOrWhiteSpace(request.NotaCurador) ? null : request.NotaCurador.Trim();
+        if (notaCurador != null && notaCurador.Length > 1000)
+        {
+            return BadRequest(new { message = "A nota do curador deve ter no máximo 1000 caracteres." });
+        }
+
+        album.NotaCurador = notaCurador;
+        await _context.SaveChangesAsync();
+
+        return Ok(new { notaCurador = album.NotaCurador });
     }
 
     /// <summary>

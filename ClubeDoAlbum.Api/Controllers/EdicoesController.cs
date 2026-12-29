@@ -403,6 +403,7 @@ public class EdicoesController : ControllerBase
                 SpotifyUrl = a.SpotifyUrl,
                 SpotifyId = a.SpotifyId,
                 PaisOrigem = a.PaisOrigem,
+                NotaCurador = a.NotaCurador,
                 Status = a.Status.ToString(),
                 NotaMedia = a.NotaMedia,
                 TotalAvaliacoes = a.Avaliacoes?.Count ?? 0,

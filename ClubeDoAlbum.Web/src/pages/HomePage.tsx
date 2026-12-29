@@ -26,6 +26,7 @@ import {
   Pencil,
   ChevronLeft,
   ChevronRight,
+  Quote,
 } from 'lucide-react';
 
 interface HomePageProps {
@@ -543,6 +544,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </p>
                 </div>
 
+                {/* Nota do Curador no Destaque */}
+                {destaque.notaCurador && (
+                  <div className="bg-gradient-to-br from-rose-950/30 via-white/[0.03] to-transparent border border-white/[0.08] border-l-2 border-l-rose-500 rounded-2xl p-4 space-y-1.5 backdrop-blur-md">
+                    <div className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-wider text-rose-300">
+                      <Quote className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                      <span>
+                        Nota do Curador
+                        {destaque.indicadoPor ? ` • ${destaque.indicadoPor.nome}` : ''}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-zinc-200 font-sans italic leading-relaxed whitespace-pre-line break-words">
+                      "{destaque.notaCurador}"
+                    </p>
+                  </div>
+                )}
+
                 {/* Status and Rating Preview */}
                 <div className="flex flex-wrap items-center gap-4 pt-1">
                   {(destaque.totalAvaliacoes > 0 || destaque.notaMedia > 0) ? (
@@ -716,6 +733,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                       {alb.titulo}
                     </Link>
                     <p className="text-xs text-zinc-400 truncate">{alb.artista}</p>
+                    {alb.notaCurador && (
+                      <p
+                        className="mt-2 text-[11px] text-zinc-300/90 italic font-sans leading-snug line-clamp-2 flex items-start gap-1.5"
+                        title={alb.notaCurador}
+                      >
+                        <Quote className="w-3 h-3 text-rose-400 shrink-0 mt-0.5" />
+                        <span>{alb.notaCurador}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 

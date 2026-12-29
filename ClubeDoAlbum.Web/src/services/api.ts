@@ -81,11 +81,16 @@ export const albumsApi = {
     capaUrl?: string;
     spotifyUrl?: string;
     spotifyId?: string;
+    notaCurador?: string;
     edicaoId?: string;
     indicadoPorUserId?: string;
     status?: string;
   }) => {
     const res = await api.post<Album>('/albums', data);
+    return res.data;
+  },
+  updateNotaCurador: async (id: string, notaCurador: string | null) => {
+    const res = await api.patch<{ notaCurador?: string | null }>(`/albums/${id}/nota-curador`, { notaCurador });
     return res.data;
   },
   updateStatus: async (id: string, status: 'EstaSemana' | 'JaOuvido', edicaoId?: string) => {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { albumsApi, spotifyApi, edicoesApi, authApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { SpotifySearchResult, Edicao, MembroIndicacoesStatus, User } from '../types';
-import { X, Search, Plus, Check, Music, User as UserIcon, Sparkles, AlertCircle, LogIn } from 'lucide-react';
+import { X, Search, Plus, Check, Music, User as UserIcon, Sparkles, AlertCircle, LogIn, Quote } from 'lucide-react';
 
 interface AddAlbumModalProps {
   isOpen: boolean;
@@ -32,6 +32,7 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<SpotifySearchResult[]>([]);
   const [selectedAlbum, setSelectedAlbum] = useState<SpotifySearchResult | null>(null);
+  const [notaCurador, setNotaCurador] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
       loadContext();
       setError(null);
       setSearchError(null);
+      setNotaCurador('');
     }
   }, [isOpen, user]);
 
@@ -116,6 +118,7 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
         anoLancamento: selectedAlbum.anoLancamento,
         capaUrl: selectedAlbum.capaUrl,
         spotifyUrl: selectedAlbum.spotifyUrl,
+        notaCurador: notaCurador.trim() || undefined,
         status: 'EstaSemana',
         indicadoPorUserId: indicadoPorUserId || undefined,
         edicaoId: edicaoAtiva?.id || undefined,
@@ -127,6 +130,7 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
       setSelectedAlbum(null);
       setSearchResults([]);
       setSearchInput('');
+      setNotaCurador('');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Erro ao cadastrar álbum.');
     } finally {
@@ -360,6 +364,27 @@ export const AddAlbumModal: React.FC<AddAlbumModalProps> = ({
               </button>
             </div>
           )}
+
+          {/* Nota do Curador */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+                <Quote className="w-3.5 h-3.5 text-rose-400" />
+                <span>Nota do Curador (Opcional)</span>
+              </label>
+              <span className="text-[10px] font-mono text-zinc-500">
+                {notaCurador.length}/1000
+              </span>
+            </div>
+            <textarea
+              rows={3}
+              maxLength={1000}
+              placeholder="Conte pra galera por que você escolheu este álbum, o que ele representa pra você ou no que prestar atenção..."
+              value={notaCurador}
+              onChange={(e) => setNotaCurador(e.target.value)}
+              className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-xl p-3.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-500/50 focus:ring-1 focus:ring-rose-500/30 transition resize-none font-sans leading-relaxed"
+            />
+          </div>
 
           {/* Submit Button */}
           <div className="pt-4 border-t border-white/[0.08] flex justify-end gap-3">

@@ -22,6 +22,9 @@ import {
   Lock,
   Shield,
   Clock,
+  Quote,
+  Pencil,
+  X,
 } from 'lucide-react';
 
 export const AlbumDetailPage: React.FC = () => {
@@ -39,6 +42,11 @@ export const AlbumDetailPage: React.FC = () => {
   const [userComment, setUserComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
+
+  // Curator Note Edit Form
+  const [editingCuratorNote, setEditingCuratorNote] = useState(false);
+  const [curatorNoteDraft, setCuratorNoteDraft] = useState('');
+  const [savingCuratorNote, setSavingCuratorNote] = useState(false);
 
   const loadAlbum = async () => {
     if (!id) return;
@@ -117,6 +125,25 @@ export const AlbumDetailPage: React.FC = () => {
     }
   };
 
+  const handleStartEditCuratorNote = () => {
+    setCuratorNoteDraft(album?.notaCurador || '');
+    setEditingCuratorNote(true);
+  };
+
+  const handleSaveCuratorNote = async () => {
+    if (!album) return;
+    setSavingCuratorNote(true);
+    try {
+      await albumsApi.updateNotaCurador(album.id, curatorNoteDraft.trim() || null);
+      setEditingCuratorNote(false);
+      await loadAlbum();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Erro ao salvar a nota do curador.');
+    } finally {
+      setSavingCuratorNote(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-[75vh] flex flex-col items-center justify-center space-y-4">
@@ -147,6 +174,8 @@ export const AlbumDetailPage: React.FC = () => {
   const isReviewLocked = isRoundFinished && !!existingReview && !user?.isAdmin;
   const isLateSubmission = isRoundFinished && !existingReview;
   const isAdminBypass = isRoundFinished && !!existingReview && !!user?.isAdmin;
+  const canEditCuratorNote =
+    !!user && (user.isAdmin || (!!album.indicadoPor && album.indicadoPor.id === user.id));
 
   return (
     <div className="space-y-12 pb-20 max-w-5xl mx-auto">
@@ -297,6 +326,108 @@ export const AlbumDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Curator Note Section */}
+      {(album.notaCurador || canEditCuratorNote) && (
+        <section className="glass-panel rounded-3xl p-6 sm:p-8 shadow-xl space-y-4 border border-rose-500/20 relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {album.indicadoPor ? (
+                <UserAvatar
+                  name={album.indicadoPor.nome}
+                  avatarUrl={album.indicadoPor.avatarUrl}
+                  size="sm"
+                  className="border border-rose-500/40"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center shrink-0">
+                  <Quote className="w-4 h-4 text-rose-400" />
+                </div>
+              )}
+              <div>
+                <h2 className="text-sm font-display font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                  <Quote className="w-3.5 h-3.5 text-rose-400" />
+                  <span>Nota do Curador</span>
+                </h2>
+                {album.indicadoPor && (
+                  <p className="text-[11px] font-mono text-zinc-400">
+                    Por que <strong className="text-rose-300">{album.indicadoPor.nome}</strong> escolheu este álbum
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {canEditCuratorNote && !editingCuratorNote && album.notaCurador && (
+              <button
+                type="button"
+                onClick={handleStartEditCuratorNote}
+                className="glass-button-secondary px-3.5 py-1.5 rounded-xl text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-200 hover:text-white inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              >
+                <Pencil className="w-3 h-3 text-rose-400" />
+                Editar nota
+              </button>
+            )}
+          </div>
+
+          {editingCuratorNote ? (
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center justify-end">
+                <span className="text-[10px] font-mono text-zinc-500">
+                  {curatorNoteDraft.length}/1000
+                </span>
+              </div>
+              <textarea
+                rows={4}
+                maxLength={1000}
+                placeholder="Conte pra galera por que você escolheu este álbum, o que ele representa pra você ou no que prestar atenção..."
+                value={curatorNoteDraft}
+                onChange={(e) => setCuratorNoteDraft(e.target.value)}
+                className="w-full bg-zinc-950/70 border border-white/[0.08] rounded-2xl p-4 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition resize-none font-sans leading-relaxed"
+              />
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingCuratorNote(false)}
+                  disabled={savingCuratorNote}
+                  className="px-4 py-2 text-xs font-mono text-zinc-400 hover:text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveCuratorNote}
+                  disabled={savingCuratorNote}
+                  className="glass-button-primary px-5 py-2 rounded-xl text-white font-mono font-bold text-xs uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {savingCuratorNote ? 'Salvando...' : 'Salvar Nota'}
+                </button>
+              </div>
+            </div>
+          ) : album.notaCurador ? (
+            <div className="bg-gradient-to-br from-rose-950/25 via-black/30 to-transparent border border-white/[0.06] border-l-2 border-l-rose-500 rounded-2xl p-4 sm:p-5">
+              <p className="text-xs sm:text-sm text-zinc-200 font-sans italic leading-relaxed whitespace-pre-line break-words">
+                "{album.notaCurador}"
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.02] border border-dashed border-white/[0.1]">
+              <p className="text-xs text-zinc-400 font-sans">
+                Ainda não há uma nota explicando a escolha deste álbum. Conte pra galera o motivo da sua indicação!
+              </p>
+              <button
+                type="button"
+                onClick={handleStartEditCuratorNote}
+                className="glass-button-secondary px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider text-rose-300 hover:text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                <Pencil className="w-3 h-3" />
+                + Adicionar Nota do Curador
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Review Submission Section */}
       <section className="glass-panel rounded-3xl p-6 sm:p-10 shadow-xl space-y-6 border border-white/[0.08]">

@@ -45,6 +45,7 @@ export interface Album {
   spotifyUrl?: string;
   spotifyId?: string;
   paisOrigem?: string;
+  notaCurador?: string;
   status: AlbumStatus;
   notaMedia: number;
   classificacao: TierClassificacao;

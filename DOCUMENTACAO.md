@@ -276,6 +276,17 @@ A construção do projeto seguiu uma abordagem evolutiva, dividida em fases estr
   - **`services/api.ts`, `AuthContext.tsx` & `RegisterPage.tsx`:** Inclusão do campo obrigatório `"Código de Convite do Clube"` no cadastro.
   - **`LoginPage.tsx`:** Diferenciação entre erro de conexão com o servidor e erro de credenciais inválidas.
 
+### Fase 24: Nota do Curador na Indicação do Álbum
+- **Contexto & Necessidade:** A pedido dos membros, ao indicar o disco da semana o curador agora pode registrar uma breve explicação com os motivos da escolha, o significado pessoal do álbum ou pontos de destaque para a audição.
+- **Implementação no Banco de Dados & Backend (.NET 10):**
+  - **Entidade & Migration (`Album.cs`, `20261229113620_AddNotaCuradorToAlbum`):** Adição da coluna opcional `NotaCurador` (`text NULL`) na tabela `albums` no PostgreSQL (Supabase).
+  - **DTOs & Controllers (`AlbumDtos.cs`, `AlbumsController.cs`, `EdicoesController.cs`):** Inclusão de `NotaCurador` em `CreateAlbumDto` e `AlbumResponseDto`, validação de limite de 1000 caracteres e novo endpoint autenticado `PATCH /api/albums/{id}/nota-curador` (com rate limiting `"write"`), permitindo edição posterior exclusivamente pelo próprio curador ou administrador.
+- **Implementação no Frontend (React):**
+  - **`types/index.ts` & `services/api.ts`:** Inclusão de `notaCurador` na tipagem `Album` e método `albumsApi.updateNotaCurador`.
+  - **`AddAlbumModal.tsx`:** Novo campo opcional `Nota do Curador` (`textarea`, até 1000 caracteres com contador).
+  - **`HomePage.tsx` ("Esta Semana"):** Painel de citação estilizado no destaque do Vinil 3D (com suporte a quebras de linha) e prévia compacta em até 2 linhas nos cards do grid semanal.
+  - **`AlbumDetailPage.tsx`:** Seção dedicada `"Nota do Curador"` exibindo o texto completo e permitindo criação/edição inline pelo curador que indicou o disco ou por administradores.
+
 ---
 
 ## 3. Decisões de Arquitetura & Justificativas Técnicas
